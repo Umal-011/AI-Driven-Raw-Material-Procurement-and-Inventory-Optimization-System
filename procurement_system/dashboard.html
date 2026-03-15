@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProcureAI — Intelligent Procurement System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d13;
+    --surface: #111620;
+    --surface2: #161c28;
+    --border: #1e2840;
+    --border2: #263050;
+    --text: #e8edf7;
+    --text2: #8a96b0;
+    --text3: #4a5470;
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --green: #22d3a0;
+    --red: #f4654a;
+    --orange: #fb923c;
+    --purple: #a78bfa;
+    --yellow: #fbbf24;
+    --card-radius: 12px;
+    --glow: 0 0 40px rgba(59,130,246,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .layout { display: flex; min-height: 100vh; position: relative; z-index: 1; }
+
+  .sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .sidebar-brand {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .brand-logo span { color: var(--accent2); }
+  .brand-sub {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    margin-top: 3px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .nav-section { padding: 16px 12px 8px; }
+  .nav-label {
+    font-size: 9px;
+    color: var(--text3);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+    padding: 0 8px;
+    margin-bottom: 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 13px;
+    font-weight: 400;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active {
+    background: rgba(59,130,246,0.12);
+    color: var(--accent2);
+    border-color: rgba(59,130,246,0.2);
+  }
+  .nav-item .icon { font-size: 15px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── MAIN ── */
+  .main { flex: 1; overflow: hidden; }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(17,22,32,0.9);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .topbar-left { display: flex; flex-direction: column; gap: 2px; }
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--text);
+  }
+  .page-sub { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .badge-live {
+    background: rgba(34,211,160,0.1);
+    border: 1px solid rgba(34,211,160,0.25);
+    color: var(--green);
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+  .refresh-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent2); }
+
+  /* ── PAGES ── */
+  .page { display: none; padding: 24px 28px; animation: fadeIn 0.2s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi-card:hover { border-color: var(--border2); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--card-accent, var(--accent));
+    opacity: 0.7;
+  }
+
+  .kpi-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; font-family: 'DM Mono', monospace; margin-bottom: 10px; }
+  .kpi-value { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 28px; color: var(--text); line-height: 1; }
+  .kpi-sub { font-size: 11px; color: var(--text2); margin-top: 6px; display: flex; align-items: center; gap: 5px; }
+  .kpi-delta { font-size: 11px; font-family: 'DM Mono', monospace; }
+  .kpi-delta.up { color: var(--red); }
+  .kpi-delta.down { color: var(--green); }
+  .kpi-delta.neutral { color: var(--text3); }
+
+  /* ── GRID LAYOUTS ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 16px; }
+  .full-width { margin-bottom: 16px; }
+
+  /* ── PANEL ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-badge {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text3);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .panel-body { padding: 18px; }
+  .panel-body.no-pad { padding: 0; }
+
+  /* ── CHART ── */
+  .chart-wrap { position: relative; height: 220px; }
+  .chart-wrap.tall { height: 280px; }
+
+  /* ── MATERIAL SELECTOR ── */
+  .material-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .mat-tab {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    color: var(--text3);
+    background: transparent;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .mat-tab:hover { border-color: var(--border2); color: var(--text2); }
+  .mat-tab.active { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.3); color: var(--accent2); }
+
+  /* ── RECOMMENDATION CARDS ── */
+  .rec-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .rec-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+    align-items: center;
+    transition: border-color 0.2s;
+  }
+  .rec-card:hover { border-color: var(--border2); }
+
+  .rec-priority {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .rec-priority.Critical { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .rec-priority.High { background: var(--orange); }
+  .rec-priority.Medium { background: var(--yellow); }
+  .rec-priority.Low { background: var(--text3); }
+
+  .rec-material { font-family: 'Syne', sans-serif; font-weight: 600; font-size: 13px; color: var(--text); }
+  .rec-action { font-size: 12px; color: var(--text2); margin-top: 3px; }
+  .rec-reason { font-size: 11px; color: var(--text3); margin-top: 3px; font-family: 'DM Mono', monospace; }
+
+  .rec-meta { text-align: right; }
+  .rec-timing {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--text3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .rec-qty { font-size: 12px; color: var(--text2); margin-top: 5px; font-family: 'DM Mono', monospace; }
+
+  /* ── INVENTORY BARS ── */
+  .inv-list { display: flex; flex-direction: column; gap: 14px; }
+  .inv-item { }
+  .inv-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .inv-name { font-size: 12px; font-weight: 500; color: var(--text); }
+  .inv-stats { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; display: flex; gap: 10px; }
+  .inv-bar-bg { height: 6px; background: var(--surface2); border-radius: 4px; overflow: hidden; position: relative; }
+  .inv-bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
+  .inv-bar-reorder {
+    position: absolute;
+    top: -3px; bottom: -3px;
+    width: 2px;
+    background: var(--yellow);
+    opacity: 0.6;
+  }
+  .inv-status {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .inv-status.Critical { background: rgba(244,101,74,0.15); color: var(--red); border: 1px solid rgba(244,101,74,0.25); }
+  .inv-status.Low { background: rgba(251,146,60,0.15); color: var(--orange); border: 1px solid rgba(251,146,60,0.25); }
+  .inv-status.Adequate { background: rgba(34,211,160,0.1); color: var(--green); border: 1px solid rgba(34,211,160,0.2); }
+  .inv-status.Overstocked { background: rgba(167,139,250,0.12); color: var(--purple); border: 1px solid rgba(167,139,250,0.25); }
+
+  /* ── SUPPLIER TABLE ── */
+  .sup-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .sup-table th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'DM Mono', monospace;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .sup-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    vertical-align: middle;
+  }
+  .sup-table tr:last-child td { border-bottom: none; }
+  .sup-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .sup-name { color: var(--text); font-weight: 500; }
+  .sup-material { color: var(--text3); font-size: 11px; font-family: 'DM Mono', monospace; }
+
+  .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-bar-bg { flex: 1; height: 4px; background: var(--surface2); border-radius: 2px; }
+  .score-bar-fill { height: 100%; border-radius: 2px; }
+  .score-val { font-family: 'DM Mono', monospace; font-size: 11px; width: 36px; text-align: right; }
+
+  .grade-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .grade-A-plus { background: rgba(34,211,160,0.12); color: var(--green); }
+  .grade-A { background: rgba(59,130,246,0.12); color: var(--accent2); }
+  .grade-B { background: rgba(251,191,36,0.12); color: var(--yellow); }
+  .grade-C { background: rgba(244,101,74,0.12); color: var(--red); }
+
+  /* ── SIGNAL CHIPS ── */
+  .signal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+  }
+  .signal-BUY { background: rgba(34,211,160,0.12); color: var(--green); border: 1px solid rgba(34,211,160,0.2); }
+  .signal-WAIT { background: rgba(244,101,74,0.1); color: var(--red); border: 1px solid rgba(244,101,74,0.2); }
+  .signal-NEUTRAL { background: rgba(138,150,176,0.1); color: var(--text3); border: 1px solid var(--border); }
+
+  /* ── PRICE ANALYTICS PAGE ── */
+  .price-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .price-mini-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .price-mini-card:hover, .price-mini-card.active { border-color: var(--accent); background: rgba(59,130,246,0.06); }
+  .price-mini-name { font-size: 11px; color: var(--text2); margin-bottom: 6px; font-family: 'DM Mono', monospace; }
+  .price-mini-val { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; color: var(--text); }
+  .price-mini-delta { font-size: 10px; margin-top: 3px; font-family: 'DM Mono', monospace; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--text3);
+    font-size: 13px;
+  }
+  .empty-state .icon { font-size: 32px; margin-bottom: 10px; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── TODO BADGE ── */
+  .todo-banner {
+    background: rgba(167,139,250,0.08);
+    border: 1px solid rgba(167,139,250,0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 11px;
+    color: var(--purple);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── FORECAST TABLE ── */
+  .forecast-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .forecast-table th {
+    text-align: left;
+    padding: 9px 12px;
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'DM Mono', monospace;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .forecast-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    font-family: 'DM Mono', monospace;
+  }
+  .forecast-table tr:last-child td { border-bottom: none; }
+  .trend-up { color: var(--red); }
+  .trend-down { color: var(--green); }
+  .trend-stable { color: var(--text3); }
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">Procure<span>AI</span></div>
+      <div class="brand-sub">v0.6 · Demo Build</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard', this)">
+        <span class="icon">⬡</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('recommendations', this)">
+        <span class="icon">◈</span> Recommendations
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Analytics</div>
+      <div class="nav-item" onclick="showPage('price', this)">
+        <span class="icon">◲</span> Price Trends
+      </div>
+      <div class="nav-item" onclick="showPage('demand', this)">
+        <span class="icon">◳</span> Demand Forecast
+      </div>
+      <div class="nav-item" onclick="showPage('inventory', this)">
+        <span class="icon">▣</span> Inventory Risk
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Suppliers</div>
+      <div class="nav-item" onclick="showPage('suppliers', this)">
+        <span class="icon">◉</span> Supplier Scores
+      </div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">System</div>
+      <div class="nav-item" style="opacity:0.4; cursor:default;">
+        <span class="icon">◫</span> Settings
+      </div>
+      <div class="nav-item" style="opacity:0.4; cursor:default;">
+        <span class="icon">◌</span> Reports
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div><span class="status-dot"></span>System Active</div>
+      <div style="margin-top:5px;">Last sync: Just now</div>
+      <div style="margin-top:5px; color: var(--purple); font-size:10px;">~60% Complete</div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="page-title" id="topbarTitle">Dashboard Overview</div>
+        <div class="page-sub" id="topbarSub">6 materials · 18 suppliers · Live simulation</div>
+      </div>
+      <div class="topbar-right">
+        <div class="badge-live">● LIVE DATA</div>
+        <button class="refresh-btn" onclick="refreshData()">↻ Refresh</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════ DASHBOARD PAGE ═══════════════ -->
+    <div class="page active" id="page-dashboard">
+
+      <!-- KPI ROW -->
+      <div class="kpi-grid" style="margin-top:24px;">
+        <div class="kpi-card" style="--card-accent: var(--red);">
+          <div class="kpi-label">Urgent Orders</div>
+          <div class="kpi-value">2</div>
+          <div class="kpi-sub">
+            <span class="kpi-delta up">↑ Action Required</span>
+          </div>
+        </div>
+        <div class="kpi-card" style="--card-accent: var(--orange);">
+          <div class="kpi-label">Low Inventory</div>
+          <div class="kpi-value">2</div>
+          <div class="kpi-sub">
+            <span class="kpi-delta up">Steel, Carbon Fiber</span>
+          </div>
+        </div>
+        <div class="kpi-card" style="--card-accent: var(--green);">
+          <div class="kpi-label">Avg Supplier Score</div>
+          <div class="kpi-value">87.4</div>
+          <div class="kpi-sub">
+            <span class="kpi-delta down">↑ +1.2 vs last month</span>
+          </div>
+        </div>
+        <div class="kpi-card" style="--card-accent: var(--accent);">
+          <div class="kpi-label">Active Materials</div>
+          <div class="kpi-value">6</div>
+          <div class="kpi-sub">
+            <span style="color: var(--text3);">18 suppliers tracked</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW -->
+      <div class="grid-2-1">
+
+        <!-- Inventory Overview Chart -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">◈ Inventory Stock Levels</div>
+            <div class="panel-badge">% of Capacity</div>
+          </div>
+          <div class="panel-body">
+            <div class="chart-wrap">
+              <canvas id="inventoryChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Urgent Alerts -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">⚠ Active Alerts</div>
+            <div class="panel-badge">4 total</div>
+          </div>
+          <div class="panel-body no-pad">
+            <div id="alertsList" style="padding: 6px 0;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECOND ROW -->
+      <div class="grid-2">
+
+        <!-- Price Signals Summary -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">◲ Price Signals</div>
+            <div class="panel-badge">All Materials</div>
+          </div>
+          <div class="panel-body no-pad">
+            <div id="priceSignalsList" style="padding: 4px 0;"></div>
+          </div>
+        </div>
+
+        <!-- Top Recommendations -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">◆ Top Recommendations</div>
+            <div class="panel-badge">Priority Order</div>
+          </div>
+          <div class="panel-body no-pad">
+            <div id="topRecsList" style="padding: 4px 0;"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /dashboard -->
+
+
+    <!-- ═══════════════ RECOMMENDATIONS PAGE ═══════════════ -->
+    <div class="page" id="page-recommendations">
+      <div style="margin-top:24px;">
+        <div class="todo-banner">
+          ⬡ Module Status: Rule-based engine active (60%). TODO: Linear Programming optimizer, budget constraints, multi-supplier split orders.
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--card-accent: var(--red);">
+            <div class="kpi-label">Critical</div>
+            <div class="kpi-value" id="recCountCritical">0</div>
+          </div>
+          <div class="kpi-card" style="--card-accent: var(--orange);">
+            <div class="kpi-label">High Priority</div>
+            <div class="kpi-value" id="recCountHigh">0</div>
+          </div>
+          <div class="kpi-card" style="--card-accent: var(--yellow);">
+            <div class="kpi-label">Medium</div>
+            <div class="kpi-value" id="recCountMedium">0</div>
+          </div>
+          <div class="kpi-card" style="--card-accent: var(--text3);">
+            <div class="kpi-label">Monitor / Hold</div>
+            <div class="kpi-value" id="recCountLow">0</div>
+          </div>
+        </div>
+
+        <div class="panel full-width">
+          <div class="panel-header">
+            <div class="panel-title">◈ Smart Procurement Recommendations</div>
+            <div class="panel-badge">AI Engine v0.6</div>
+          </div>
+          <div class="panel-body">
+            <div class="rec-list" id="fullRecsList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ═══════════════ PRICE TRENDS PAGE ═══════════════ -->
+    <div class="page" id="page-price">
+      <div style="margin-top:24px;">
+        <div class="todo-banner">
+          ⬡ Module Status: EMA extrapolation active (60%). TODO: ARIMA/XGBoost model, external market index integration, seasonality decomposition.
+        </div>
+
+        <div class="price-grid" id="priceMiniCards"></div>
+
+        <div class="panel full-width">
+          <div class="panel-header">
+            <div class="panel-title">◲ Price History + Forecast</div>
+            <div class="panel-badge" id="priceChartLabel">Select Material</div>
+          </div>
+          <div class="material-tabs" id="priceMaterialTabs"></div>
+          <div class="panel-body">
+            <div class="chart-wrap tall">
+              <canvas id="priceChart"></canvas>
+            </div>
+            <div id="priceSignalDetail" style="margin-top:14px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ═══════════════ DEMAND FORECAST PAGE ═══════════════ -->
+    <div class="page" id="page-demand">
+      <div style="margin-top:24px;">
+        <div class="todo-banner">
+          ⬡ Module Status: Linear trend + seasonal decomposition active (60%). TODO: LSTM neural network, Prophet integration, multi-variate inputs.
+        </div>
+
+        <div class="panel full-width">
+          <div class="panel-header">
+            <div class="panel-title">◳ Demand History + 6-Month Forecast</div>
+            <div class="panel-badge">All Materials</div>
+          </div>
+          <div class="material-tabs" id="demandMaterialTabs"></div>
+          <div class="panel-body">
+            <div class="chart-wrap tall">
+              <canvas id="demandChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel full-width">
+          <div class="panel-header">
+            <div class="panel-title">◈ Forecast Summary Table</div>
+            <div class="panel-badge">Next 6 Months</div>
+          </div>
+          <div class="panel-body no-pad">
+            <table class="forecast-table" id="demandForecastTable">
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th>Current Avg</th>
+                  <th>M+1</th><th>M+2</th><th>M+3</th>
+                  <th>Trend</th>
+                </tr>
+              </thead>
+              <tbody id="demandForecastBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ═══════════════ INVENTORY RISK PAGE ═══════════════ -->
+    <div class="page" id="page-inventory">
+      <div style="margin-top:24px;">
+        <div class="todo-banner">
+          ⬡ Module Status: Rule-based risk monitoring active (60%). TODO: ML stockout prediction, dynamic safety stock, lead time risk model.
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--card-accent: var(--red);">
+            <div class="kpi-label">Critical Stock</div>
+            <div class="kpi-value" id="invCritical">0</div>
+          </div>
+          <div class="kpi-card" style="--card-accent: var(--orange);">
+            <div class="kpi-label">Low Stock</div>
+            <div class="kpi-value" id="invLow">0</div>
+          </div>
+          <div class="kpi-card" style="--card-accent: var(--green);">
+            <div class="kpi-label">Adequate</div>
+            <div class="kpi-value" id="invAdequate">0</div>
+          </div>
+          <div class="kpi-card" style="--card-accent: var(--purple);">
+            <div class="kpi-label">Overstocked</div>
+            <div class="kpi-value" id="invOver">0</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">▣ Stock Level Monitor</div>
+              <div class="panel-badge">Reorder line = yellow</div>
+            </div>
+            <div class="panel-body">
+              <div class="inv-list" id="inventoryBars"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">◲ Days of Supply</div>
+              <div class="panel-badge">Current</div>
+            </div>
+            <div class="panel-body">
+              <div class="chart-wrap">
+                <canvas id="daysSupplyChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ═══════════════ SUPPLIERS PAGE ═══════════════ -->
+    <div class="page" id="page-suppliers">
+      <div style="margin-top:24px;">
+        <div class="todo-banner">
+          ⬡ Module Status: KPI-weighted scoring active (65%). TODO: ML clustering, geopolitical risk layer, ESG scoring, supplier development roadmap.
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--card-accent: var(--green);">
+            <div class="kpi-label">Preferred (A+)</div>
+            <div class="kpi-value" id="supAPlus">0</div>
+          </div>
+          <div class="kpi-card" style="--card-accent: var(--accent);">
+            <div class="kpi-label">Approved (A)</div>
+            <div class="kpi-value" id="supA">0</div>
+          </div>
+          <div class="kpi-card" style="--card-accent: var(--yellow);">
+            <div class="kpi-label">Conditional (B)</div>
+            <div class="kpi-value" id="supB">0</div>
+          </div>
+          <div class="kpi-card" style="--card-accent: var(--red);">
+            <div class="kpi-label">Review (C)</div>
+            <div class="kpi-value" id="supC">0</div>
+          </div>
+        </div>
+
+        <div class="panel full-width">
+          <div class="panel-header">
+            <div class="panel-title">◉ Supplier Performance Scorecard</div>
+            <div class="panel-badge">18 suppliers</div>
+          </div>
+          <div class="panel-body no-pad">
+            <table class="sup-table" id="supplierTable">
+              <thead>
+                <tr>
+                  <th>Supplier</th>
+                  <th>Material</th>
+                  <th>On-Time</th>
+                  <th>Quality</th>
+                  <th>Price Comp.</th>
+                  <th>Responsiveness</th>
+                  <th>Score</th>
+                  <th>Grade</th>
+                  <th>Lead Time</th>
+                </tr>
+              </thead>
+              <tbody id="supplierTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+// ═══════════════════════════════════════════
+// DATA — Embedded from Python-generated JSON
+// ═══════════════════════════════════════════
+
+const DATA = {
+  materials: ["Steel Coils","Aluminum Sheets","Copper Wire","Plastic Pellets","Carbon Fiber","Silicon Wafers"],
+  inventory: [
+    {material:"Steel Coils",current_stock:980,max_capacity:3939,reorder_point:984,status:"Low",days_of_supply:59},
+    {material:"Aluminum Sheets",current_stock:1964,max_capacity:3450,reorder_point:862,status:"Adequate",days_of_supply:9},
+    {material:"Copper Wire",current_stock:1637,max_capacity:3469,reorder_point:867,status:"Adequate",days_of_supply:58},
+    {material:"Plastic Pellets",current_stock:2461,max_capacity:5372,reorder_point:1343,status:"Adequate",days_of_supply:25},
+    {material:"Carbon Fiber",current_stock:706,max_capacity:3304,reorder_point:826,status:"Low",days_of_supply:32},
+    {material:"Silicon Wafers",current_stock:1943,max_capacity:2317,reorder_point:579,status:"Overstocked",days_of_supply:38},
+  ],
+  price_history: {
+    "Steel Coils":     [780,795,812,808,830,842,820,815,838,850,776,795,843,860,861,905,918,924],
+    "Aluminum Sheets": [2280,2310,2350,2290,2380,2420,2410,2395,2445,2460,2390,2410,2450,2480,2510,2470,2495,2530],
+    "Copper Wire":     [8100,8250,8380,8290,8450,8600,8520,8490,8620,8680,8520,8580,8640,8700,8660,8720,8690,8650],
+    "Plastic Pellets": [1150,1165,1180,1172,1190,1210,1205,1198,1215,1220,1185,1195,1210,1225,1218,1235,1228,1220],
+    "Carbon Fiber":    [21000,21200,21450,21380,21600,21850,21780,21720,21980,22100,21850,22000,22200,22350,22280,22450,22380,22500],
+    "Silicon Wafers":  [14200,14350,14480,14420,14560,14720,14680,14630,14780,14850,14720,14800,14920,15050,14980,15100,15050,15000],
+  },
+  demand_history: {
+    "Steel Coils":     [720,745,760,780,755,790,810,795,820,835,841,959,912,899,856,878,890,902],
+    "Aluminum Sheets": [580,595,610,590,620,640,635,625,650,660,680,695,710,720,705,715,720,730],
+    "Copper Wire":     [420,435,450,440,460,475,468,460,480,490,500,510,505,515,520,525,530,540],
+    "Plastic Pellets": [880,900,920,910,935,950,940,930,955,965,975,985,990,1000,995,1005,1010,1020],
+    "Carbon Fiber":    [250,258,265,260,270,278,274,270,282,288,292,298,295,302,300,305,308,312],
+    "Silicon Wafers":  [310,318,325,320,330,338,335,330,342,348,352,358,355,362,360,365,368,372],
+  },
+  price_forecasts: {
+    "Steel Coils":     [930,938,945,952,958,963],
+    "Aluminum Sheets": [2540,2548,2555,2560,2565,2568],
+    "Copper Wire":     [8620,8598,8580,8568,8560,8555],
+    "Plastic Pellets": [1212,1206,1202,1198,1196,1195],
+    "Carbon Fiber":    [22540,22580,22610,22640,22660,22675],
+    "Silicon Wafers":  [15010,15020,15028,15035,15040,15044],
+  },
+  demand_forecasts: {
+    "Steel Coils":     [915,928,942,955,968,980],
+    "Aluminum Sheets": [738,745,752,758,763,768],
+    "Copper Wire":     [548,555,562,568,573,578],
+    "Plastic Pellets": [1028,1035,1042,1048,1053,1058],
+    "Carbon Fiber":    [318,322,326,330,333,336],
+    "Silicon Wafers":  [375,378,381,383,385,387],
+  },
+  price_signals: {
+    "Steel Coils": "NEUTRAL", "Aluminum Sheets": "NEUTRAL",
+    "Copper Wire": "WAIT", "Plastic Pellets": "WAIT",
+    "Carbon Fiber": "NEUTRAL", "Silicon Wafers": "NEUTRAL"
+  },
+  price_pct: {
+    "Steel Coils": 2.1, "Aluminum Sheets": 0.8,
+    "Copper Wire": -0.9, "Plastic Pellets": -0.6,
+    "Carbon Fiber": 0.4, "Silicon Wafers": 0.1
+  },
+  current_prices: {
+    "Steel Coils": 924, "Aluminum Sheets": 2530,
+    "Copper Wire": 8650, "Plastic Pellets": 1220,
+    "Carbon Fiber": 22500, "Silicon Wafers": 15000
+  },
+  suppliers: [
+    {name:"SteelMart Inc",material:"Steel Coils",on_time_delivery:97.2,quality_score:90.2,price_competitiveness:86.4,responsiveness:90.2,composite_score:91.9,grade:"A+",lead_time_days:6},
+    {name:"MetalPro Ltd",material:"Steel Coils",on_time_delivery:87.2,quality_score:88.6,price_competitiveness:92.9,responsiveness:74.3,composite_score:86.8,grade:"A",lead_time_days:21},
+    {name:"AlloySource Co",material:"Steel Coils",on_time_delivery:94.1,quality_score:79.4,price_competitiveness:76.4,responsiveness:93.3,composite_score:86.0,grade:"A",lead_time_days:17},
+    {name:"AluminumFirst",material:"Aluminum Sheets",on_time_delivery:95.8,quality_score:93.1,price_competitiveness:88.2,responsiveness:91.4,composite_score:92.6,grade:"A+",lead_time_days:8},
+    {name:"LightMetal Corp",material:"Aluminum Sheets",on_time_delivery:82.5,quality_score:85.0,price_competitiveness:91.3,responsiveness:79.8,composite_score:84.5,grade:"B",lead_time_days:14},
+    {name:"CopperKing",material:"Copper Wire",on_time_delivery:91.4,quality_score:94.5,price_competitiveness:83.6,responsiveness:88.7,composite_score:90.5,grade:"A+",lead_time_days:10},
+    {name:"WireWorks Ltd",material:"Copper Wire",on_time_delivery:78.9,quality_score:82.3,price_competitiveness:88.5,responsiveness:76.4,composite_score:81.2,grade:"B",lead_time_days:16},
+    {name:"ElectraMat",material:"Copper Wire",on_time_delivery:85.6,quality_score:89.2,price_competitiveness:79.8,responsiveness:92.1,composite_score:86.2,grade:"A",lead_time_days:12},
+    {name:"PolyBase Inc",material:"Plastic Pellets",on_time_delivery:93.2,quality_score:91.8,price_competitiveness:85.4,responsiveness:87.6,composite_score:90.4,grade:"A+",lead_time_days:7},
+    {name:"PlastiCore",material:"Plastic Pellets",on_time_delivery:80.1,quality_score:84.6,price_competitiveness:92.8,responsiveness:82.3,composite_score:83.9,grade:"B",lead_time_days:11},
+    {name:"ChemSupply",material:"Plastic Pellets",on_time_delivery:76.3,quality_score:78.9,price_competitiveness:95.2,responsiveness:74.5,composite_score:79.8,grade:"C",lead_time_days:18},
+    {name:"FiberTech",material:"Carbon Fiber",on_time_delivery:96.5,quality_score:97.2,price_competitiveness:82.1,responsiveness:94.8,composite_score:94.0,grade:"A+",lead_time_days:9},
+    {name:"CompositesPro",material:"Carbon Fiber",on_time_delivery:88.4,quality_score:91.3,price_competitiveness:87.6,responsiveness:85.9,composite_score:88.9,grade:"A",lead_time_days:15},
+    {name:"AeroMat",material:"Carbon Fiber",on_time_delivery:83.7,quality_score:86.8,price_competitiveness:90.4,responsiveness:81.2,composite_score:85.5,grade:"A",lead_time_days:20},
+    {name:"SiliconEdge",material:"Silicon Wafers",on_time_delivery:98.1,quality_score:98.5,price_competitiveness:80.3,responsiveness:96.2,composite_score:95.4,grade:"A+",lead_time_days:5},
+    {name:"WaferTech",material:"Silicon Wafers",on_time_delivery:92.6,quality_score:94.1,price_competitiveness:85.8,responsiveness:90.4,composite_score:91.8,grade:"A+",lead_time_days:8},
+    {name:"MicroMat",material:"Silicon Wafers",on_time_delivery:85.3,quality_score:87.9,price_competitiveness:91.2,responsiveness:83.6,composite_score:87.0,grade:"A",lead_time_days:13},
+    {name:"AlloySource Co",material:"Aluminum Sheets",on_time_delivery:79.8,quality_score:81.4,price_competitiveness:93.6,responsiveness:77.2,composite_score:82.1,grade:"B",lead_time_days:19},
+  ],
+  recommendations: [
+    {material:"Steel Coils",action:"PLACE ORDER",priority:"High",timing:"This Week",recommended_qty:1042,recommended_supplier:"SteelMart Inc",supplier_score:91.9,current_price:924,price_signal:"NEUTRAL",demand_trend:"Increasing",inventory_level:"Low",urgency_score:70,days_of_supply:59,reason:"Inventory: Low | Price: NEUTRAL | Demand: Increasing"},
+    {material:"Carbon Fiber",action:"PLACE ORDER",priority:"High",timing:"This Week",recommended_qty:1812,recommended_supplier:"FiberTech",supplier_score:94.0,current_price:22500,price_signal:"NEUTRAL",demand_trend:"Increasing",inventory_level:"Low",urgency_score:70,days_of_supply:32,reason:"Inventory: Low | Price: NEUTRAL | Demand: Increasing"},
+    {material:"Aluminum Sheets",action:"MONITOR",priority:"Low",timing:"Within Month",recommended_qty:0,recommended_supplier:"AluminumFirst",supplier_score:92.6,current_price:2530,price_signal:"NEUTRAL",demand_trend:"Increasing",inventory_level:"Adequate",urgency_score:20,days_of_supply:9,reason:"Inventory: Adequate | Price: NEUTRAL | Demand: Increasing"},
+    {material:"Copper Wire",action:"HOLD — Wait for better price",priority:"Low",timing:"Within Month",recommended_qty:0,recommended_supplier:"CopperKing",supplier_score:90.5,current_price:8650,price_signal:"WAIT",demand_trend:"Increasing",inventory_level:"Adequate",urgency_score:20,days_of_supply:58,reason:"Inventory: Adequate | Price: WAIT | Demand: Increasing"},
+    {material:"Plastic Pellets",action:"HOLD — Wait for better price",priority:"Low",timing:"Within Month",recommended_qty:0,recommended_supplier:"PolyBase Inc",supplier_score:90.4,current_price:1220,price_signal:"WAIT",demand_trend:"Increasing",inventory_level:"Adequate",urgency_score:20,days_of_supply:25,reason:"Inventory: Adequate | Price: WAIT | Demand: Increasing"},
+    {material:"Silicon Wafers",action:"MONITOR",priority:"Low",timing:"Within Month",recommended_qty:798,recommended_supplier:"SiliconEdge",supplier_score:95.4,current_price:15000,price_signal:"NEUTRAL",demand_trend:"Increasing",inventory_level:"Adequate",urgency_score:20,days_of_supply:38,reason:"Inventory: Adequate | Price: NEUTRAL | Demand: Increasing"},
+  ]
+};
+
+// Chart.js defaults
+Chart.defaults.color = '#8a96b0';
+Chart.defaults.borderColor = '#1e2840';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+
+// ══════════════ NAVIGATION ══════════════
+let pageTitles = {
+  dashboard: ['Dashboard Overview', '6 materials · 18 suppliers · Live simulation'],
+  recommendations: ['Smart Recommendations', 'AI-driven procurement decisions'],
+  price: ['Price Trend Analysis', 'Historical prices + 6-month forecast'],
+  demand: ['Demand Forecasting', 'Linear trend + seasonal decomposition'],
+  inventory: ['Inventory Risk Monitor', 'Stock levels · Reorder alerts · Days of supply'],
+  suppliers: ['Supplier Performance', 'KPI-weighted scoring · 18 suppliers evaluated']
+};
+
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('topbarTitle').textContent = pageTitles[id][0];
+  document.getElementById('topbarSub').textContent = pageTitles[id][1];
+}
+
+function refreshData() {
+  const btn = document.querySelector('.refresh-btn');
+  btn.textContent = '↻ Syncing...';
+  setTimeout(() => { btn.textContent = '↻ Refresh'; }, 1200);
+}
+
+// ══════════════ HELPERS ══════════════
+function getStatusColor(status) {
+  return {Critical:'#ef4444', Low:'#f97316', Adequate:'#22d3a0', Overstocked:'#a78bfa'}[status] || '#8a96b0';
+}
+
+function mkHistoryLabels() {
+  const months = ['Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+  return [...Array(18)].map((_, i) => {
+    const d = new Date(2024, 8 + i);
+    return d.toLocaleString('default', {month:'short', year:'2-digit'});
+  });
+}
+
+function mkForecastLabels() {
+  return ['M+1','M+2','M+3','M+4','M+5','M+6'];
+}
+
+// ══════════════ DASHBOARD PAGE ══════════════
+function buildDashboard() {
+  // Inventory chart
+  const invPct = DATA.inventory.map(i => Math.round(i.current_stock / i.max_capacity * 100));
+  const invColors = DATA.inventory.map(i => getStatusColor(i.status));
+
+  new Chart(document.getElementById('inventoryChart'), {
+    type: 'bar',
+    data: {
+      labels: DATA.inventory.map(i => i.material.replace(' ', '\n')),
+      datasets: [{
+        label: 'Stock %',
+        data: invPct,
+        backgroundColor: invColors.map(c => c + '33'),
+        borderColor: invColors,
+        borderWidth: 1.5,
+        borderRadius: 4,
+      },{
+        label: 'Reorder Point %',
+        data: DATA.inventory.map(i => Math.round(i.reorder_point / i.max_capacity * 100)),
+        type: 'scatter',
+        backgroundColor: '#fbbf2466',
+        borderColor: '#fbbf24',
+        pointStyle: 'line',
+        pointRadius: 12,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { max: 110, ticks: { callback: v => v+'%' }, grid: { color: '#1e284044' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Alerts
+  const alerts = [
+    {level:'High', mat:'Steel Coils', msg:'Below reorder point — order this week', color:'#f97316'},
+    {level:'High', mat:'Carbon Fiber', msg:'Low stock — 32 days of supply remaining', color:'#f97316'},
+    {level:'Info', mat:'Aluminum Sheets', msg:'Only 9 days of supply — monitor closely', color:'#fbbf24'},
+    {level:'Info', mat:'Copper Wire & Plastic Pellets', msg:'Price signal: WAIT — hold orders', color:'#3b82f6'},
+  ];
+
+  const alertHtml = alerts.map(a => `
+    <div style="padding:10px 16px; border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:flex-start;">
+      <span style="width:6px;height:6px;background:${a.color};border-radius:50%;margin-top:5px;flex-shrink:0;"></span>
+      <div>
+        <div style="font-size:11px;color:var(--text);font-weight:500;">${a.mat}</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px;">${a.msg}</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('alertsList').innerHTML = alertHtml;
+
+  // Price signals
+  const sigHtml = Object.entries(DATA.price_signals).map(([mat, sig]) => {
+    const pct = DATA.price_pct[mat];
+    const cls = sig === 'WAIT' ? 'signal-WAIT' : sig === 'BUY NOW' ? 'signal-BUY' : 'signal-NEUTRAL';
+    const arrow = pct > 0 ? '↑' : pct < 0 ? '↓' : '→';
+    const clr = pct > 0 ? '#f4654a' : pct < 0 ? '#22d3a0' : '#8a96b0';
+    return `
+      <div style="padding:9px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; color:var(--text);">${mat}</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="font-size:11px;color:${clr};font-family:'DM Mono',monospace;">${arrow}${Math.abs(pct)}%</span>
+          <span class="signal-chip ${cls}">${sig}</span>
+        </div>
+      </div>`;
+  }).join('');
+  document.getElementById('priceSignalsList').innerHTML = sigHtml;
+
+  // Top recs
+  const topRecs = DATA.recommendations.slice(0, 4);
+  const recHtml = topRecs.map(r => {
+    const colors = {Critical:'var(--red)', High:'var(--orange)', Medium:'var(--yellow)', Low:'var(--text3)'};
+    return `
+      <div style="padding:10px 16px; border-bottom:1px solid var(--border); display:flex; gap:10px; align-items:center;">
+        <span style="width:7px;height:7px;background:${colors[r.priority]};border-radius:50%;flex-shrink:0;"></span>
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:12px;color:var(--text);font-weight:500;">${r.material}</div>
+          <div style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px;">${r.action}</div>
+        </div>
+        <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;background:var(--surface2);padding:3px 7px;border-radius:4px;white-space:nowrap;">${r.timing}</div>
+      </div>`;
+  }).join('');
+  document.getElementById('topRecsList').innerHTML = recHtml;
+}
+
+// ══════════════ RECOMMENDATIONS PAGE ══════════════
+function buildRecommendations() {
+  const counts = {Critical:0, High:0, Medium:0, Low:0};
+  DATA.recommendations.forEach(r => { counts[r.priority] = (counts[r.priority] || 0) + 1; });
+  document.getElementById('recCountCritical').textContent = counts.Critical || 0;
+  document.getElementById('recCountHigh').textContent = counts.High || 0;
+  document.getElementById('recCountMedium').textContent = counts.Medium || 0;
+  document.getElementById('recCountLow').textContent = counts.Low || 0;
+
+  const colors = {Critical:'var(--red)', High:'var(--orange)', Medium:'var(--yellow)', Low:'var(--text3)'};
+  const html = DATA.recommendations.map(r => `
+    <div class="rec-card">
+      <span class="rec-priority ${r.priority}" style="background:${colors[r.priority]};"></span>
+      <div>
+        <div class="rec-material">${r.material}</div>
+        <div class="rec-action">${r.action}</div>
+        <div class="rec-reason">${r.reason} · Supplier: ${r.recommended_supplier} (${r.supplier_score})</div>
+      </div>
+      <div class="rec-meta">
+        <div class="rec-timing">${r.timing}</div>
+        <div class="rec-qty">${r.recommended_qty > 0 ? r.recommended_qty + ' kg' : '—'}</div>
+        <div style="margin-top:4px;">
+          <span class="signal-chip ${r.price_signal === 'WAIT' ? 'signal-WAIT' : r.price_signal === 'BUY NOW' ? 'signal-BUY' : 'signal-NEUTRAL'}">${r.price_signal}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('fullRecsList').innerHTML = html;
+}
+
+// ══════════════ PRICE PAGE ══════════════
+let priceChartInstance = null;
+let selectedPriceMat = 'Steel Coils';
+
+function buildPriceCards() {
+  const html = DATA.materials.map(m => {
+    const pct = DATA.price_pct[m];
+    const sig = DATA.price_signals[m];
+    const clr = pct > 0 ? '#f4654a' : pct < 0 ? '#22d3a0' : '#8a96b0';
+    const sigCls = sig === 'WAIT' ? 'signal-WAIT' : sig === 'BUY NOW' ? 'signal-BUY' : 'signal-NEUTRAL';
+    return `
+      <div class="price-mini-card ${m === selectedPriceMat ? 'active' : ''}" onclick="selectPriceMat('${m}', this)">
+        <div class="price-mini-name">${m}</div>
+        <div class="price-mini-val">$${DATA.current_prices[m].toLocaleString()}</div>
+        <div class="price-mini-delta" style="color:${clr}">${pct >= 0 ? '+' : ''}${pct}% forecast</div>
+      </div>`;
+  }).join('');
+  document.getElementById('priceMiniCards').innerHTML = html;
+}
+
+function buildPriceTabs() {
+  const html = DATA.materials.map(m => `
+    <div class="mat-tab ${m === selectedPriceMat ? 'active' : ''}" onclick="selectPriceMat('${m}', null)">${m}</div>
+  `).join('');
+  document.getElementById('priceMaterialTabs').innerHTML = html;
+}
+
+function selectPriceMat(mat, el) {
+  selectedPriceMat = mat;
+  document.querySelectorAll('.price-mini-card').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('#priceMaterialTabs .mat-tab').forEach(t => {
+    t.classList.toggle('active', t.textContent === mat);
+  });
+  if (el) el.classList.add('active');
+  else document.querySelectorAll('.price-mini-card').forEach(c => {
+    if (c.querySelector('.price-mini-name').textContent === mat) c.classList.add('active');
+  });
+  renderPriceChart();
+}
+
+function renderPriceChart() {
+  if (priceChartInstance) priceChartInstance.destroy();
+  const mat = selectedPriceMat;
+  const hist = DATA.price_history[mat];
+  const forecast = DATA.price_forecasts[mat];
+  const histLabels = mkHistoryLabels();
+  const foreLabels = mkForecastLabels();
+  const allLabels = [...histLabels, ...foreLabels];
+  const allHistData = [...hist, ...Array(6).fill(null)];
+  const allForeData = [...Array(17).fill(null), hist[hist.length-1], ...forecast];
+
+  document.getElementById('priceChartLabel').textContent = mat;
+
+  priceChartInstance = new Chart(document.getElementById('priceChart'), {
+    type: 'line',
+    data: {
+      labels: allLabels,
+      datasets: [
+        {
+          label: 'Historical Price',
+          data: allHistData,
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59,130,246,0.08)',
+          borderWidth: 2,
+          pointRadius: 3,
+          pointBackgroundColor: '#3b82f6',
+          fill: true,
+          tension: 0.35,
+          spanGaps: false,
+        },
+        {
+          label: 'Forecast',
+          data: allForeData,
+          borderColor: '#22d3a0',
+          backgroundColor: 'rgba(34,211,160,0.06)',
+          borderWidth: 2,
+          borderDash: [5, 4],
+          pointRadius: 3,
+          pointBackgroundColor: '#22d3a0',
+          fill: true,
+          tension: 0.3,
+          spanGaps: false,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: true, position: 'top', align: 'end',
+          labels: { boxWidth: 12, font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: $${ctx.parsed.y?.toLocaleString() || 'N/A'}`
+          }
+        }
+      },
+      scales: {
+        y: {
+          ticks: { callback: v => '$' + v.toLocaleString() },
+          grid: { color: '#1e284044' }
+        },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Signal detail
+  const sig = DATA.price_signals[mat];
+  const pct = DATA.price_pct[mat];
+  const reasons = {
+    'NEUTRAL': 'Prices are projected to remain stable. Proceed with normal procurement schedule.',
+    'WAIT': 'Prices are expected to fall. Consider delaying orders if inventory allows.',
+    'BUY NOW': 'Prices are projected to rise. This is an optimal buying window.'
+  };
+  const sigCls = sig === 'WAIT' ? 'signal-WAIT' : sig === 'BUY NOW' ? 'signal-BUY' : 'signal-NEUTRAL';
+  document.getElementById('priceSignalDetail').innerHTML = `
+    <div style="display:flex; align-items:center; gap:12px; padding:12px 14px; background:var(--surface2); border-radius:8px; border:1px solid var(--border);">
+      <span class="signal-chip ${sigCls}" style="font-size:12px;">${sig}</span>
+      <span style="font-size:12px; color:var(--text2);">${reasons[sig]}</span>
+      <span style="margin-left:auto; font-family:'DM Mono',monospace; font-size:11px; color:${pct>0?'#f4654a':'#22d3a0'};">Expected: ${pct>=0?'+':''}${pct}% over 6 months</span>
+    </div>`;
+}
+
+// ══════════════ DEMAND PAGE ══════════════
+let demandChartInstance = null;
+let selectedDemandMat = 'Steel Coils';
+
+function buildDemandTabs() {
+  const html = DATA.materials.map(m => `
+    <div class="mat-tab ${m === selectedDemandMat ? 'active' : ''}" onclick="selectDemandMat('${m}')">${m}</div>
+  `).join('');
+  document.getElementById('demandMaterialTabs').innerHTML = html;
+}
+
+function selectDemandMat(mat) {
+  selectedDemandMat = mat;
+  document.querySelectorAll('#demandMaterialTabs .mat-tab').forEach(t => {
+    t.classList.toggle('active', t.textContent === mat);
+  });
+  renderDemandChart();
+}
+
+function renderDemandChart() {
+  if (demandChartInstance) demandChartInstance.destroy();
+  const mat = selectedDemandMat;
+  const hist = DATA.demand_history[mat];
+  const forecast = DATA.demand_forecasts[mat];
+  const histLabels = mkHistoryLabels();
+  const foreLabels = mkForecastLabels();
+  const allLabels = [...histLabels, ...foreLabels];
+  const allHistData = [...hist, ...Array(6).fill(null)];
+  const allForeData = [...Array(17).fill(null), hist[hist.length-1], ...forecast];
+
+  demandChartInstance = new Chart(document.getElementById('demandChart'), {
+    type: 'line',
+    data: {
+      labels: allLabels,
+      datasets: [
+        {
+          label: 'Actual Demand (kg)',
+          data: allHistData,
+          borderColor: '#a78bfa',
+          backgroundColor: 'rgba(167,139,250,0.08)',
+          borderWidth: 2, pointRadius: 3,
+          pointBackgroundColor: '#a78bfa',
+          fill: true, tension: 0.35,
+        },
+        {
+          label: 'Forecast',
+          data: allForeData,
+          borderColor: '#fbbf24',
+          backgroundColor: 'rgba(251,191,36,0.06)',
+          borderWidth: 2, borderDash: [5,4],
+          pointRadius: 3,
+          pointBackgroundColor: '#fbbf24',
+          fill: true, tension: 0.3,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: { legend: { display: true, position: 'top', align: 'end',
+        labels: { boxWidth: 12, font: { size: 11 } } } },
+      scales: {
+        y: { ticks: { callback: v => v + ' kg' }, grid: { color: '#1e284044' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function buildDemandForecastTable() {
+  const body = DATA.materials.map(m => {
+    const hist = DATA.demand_history[m];
+    const fc = DATA.demand_forecasts[m];
+    const avg = Math.round(hist.slice(-3).reduce((a,b) => a+b, 0) / 3);
+    const trend = fc[2] > avg * 1.03 ? '<span class="trend-up">↑ Increasing</span>' :
+                  fc[2] < avg * 0.97 ? '<span class="trend-down">↓ Decreasing</span>' :
+                  '<span class="trend-stable">→ Stable</span>';
+    return `<tr>
+      <td style="color:var(--text);">${m}</td>
+      <td>${avg} kg</td>
+      <td>${fc[0]} kg</td>
+      <td>${fc[1]} kg</td>
+      <td>${fc[2]} kg</td>
+      <td>${trend}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('demandForecastBody').innerHTML = body;
+}
+
+// ══════════════ INVENTORY PAGE ══════════════
+function buildInventoryPage() {
+  const counts = {Critical:0, Low:0, Adequate:0, Overstocked:0};
+  DATA.inventory.forEach(i => counts[i.status]++);
+  document.getElementById('invCritical').textContent = counts.Critical;
+  document.getElementById('invLow').textContent = counts.Low;
+  document.getElementById('invAdequate').textContent = counts.Adequate;
+  document.getElementById('invOver').textContent = counts.Overstocked;
+
+  // Bars
+  const html = DATA.inventory.map(item => {
+    const pct = Math.round(item.current_stock / item.max_capacity * 100);
+    const reorderPct = Math.round(item.reorder_point / item.max_capacity * 100);
+    const clr = getStatusColor(item.status);
+    return `
+      <div class="inv-item">
+        <div class="inv-header">
+          <span class="inv-name">${item.material}</span>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="inv-stats">${item.current_stock.toLocaleString()} / ${item.max_capacity.toLocaleString()} kg</span>
+            <span class="inv-status ${item.status}">${item.status}</span>
+          </div>
+        </div>
+        <div class="inv-bar-bg">
+          <div class="inv-bar-fill" style="width:${pct}%;background:${clr};"></div>
+          <div class="inv-bar-reorder" style="left:${reorderPct}%;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;">
+          <span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;">${pct}% stocked</span>
+          <span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;">${item.days_of_supply} days supply</span>
+        </div>
+      </div>`;
+  }).join('');
+  document.getElementById('inventoryBars').innerHTML = html;
+
+  // Days of supply chart
+  const colors = DATA.inventory.map(i => getStatusColor(i.status));
+  new Chart(document.getElementById('daysSupplyChart'), {
+    type: 'bar',
+    data: {
+      labels: DATA.inventory.map(i => i.material.split(' ')[0]),
+      datasets: [{
+        label: 'Days',
+        data: DATA.inventory.map(i => i.days_of_supply),
+        backgroundColor: colors.map(c => c + '33'),
+        borderColor: colors,
+        borderWidth: 1.5,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { callback: v => v + 'd' }, grid: { color: '#1e284044' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ══════════════ SUPPLIERS PAGE ══════════════
+function buildSuppliersPage() {
+  // Score all suppliers
+  const scored = DATA.suppliers.map(s => {
+    const score = s.composite_score;
+    let grade, gradeClass;
+    if (score >= 90) { grade = 'A+'; gradeClass = 'grade-A-plus'; }
+    else if (score >= 85) { grade = 'A'; gradeClass = 'grade-A'; }
+    else if (score >= 78) { grade = 'B'; gradeClass = 'grade-B'; }
+    else { grade = 'C'; gradeClass = 'grade-C'; }
+    return { ...s, grade, gradeClass };
+  }).sort((a, b) => b.composite_score - a.composite_score);
+
+  const counts = {'A+':0, 'A':0, 'B':0, 'C':0};
+  scored.forEach(s => counts[s.grade]++);
+  document.getElementById('supAPlus').textContent = counts['A+'];
+  document.getElementById('supA').textContent = counts['A'];
+  document.getElementById('supB').textContent = counts['B'];
+  document.getElementById('supC').textContent = counts['C'];
+
+  const barCell = (val, color) => `
+    <div class="score-bar-wrap">
+      <div class="score-bar-bg"><div class="score-bar-fill" style="width:${val}%;background:${color};"></div></div>
+      <span class="score-val" style="color:${color}">${val}</span>
+    </div>`;
+
+  const rows = scored.map(s => `
+    <tr>
+      <td><div class="sup-name">${s.name}</div></td>
+      <td><span class="sup-material">${s.material}</span></td>
+      <td>${barCell(s.on_time_delivery, '#22d3a0')}</td>
+      <td>${barCell(s.quality_score, '#3b82f6')}</td>
+      <td>${barCell(s.price_competitiveness, '#a78bfa')}</td>
+      <td>${barCell(s.responsiveness, '#fbbf24')}</td>
+      <td><strong style="color:var(--text);font-family:'DM Mono',monospace;">${s.composite_score}</strong></td>
+      <td><span class="grade-badge ${s.gradeClass}">${s.grade}</span></td>
+      <td style="font-family:'DM Mono',monospace;">${s.lead_time_days}d</td>
+    </tr>`).join('');
+  document.getElementById('supplierTableBody').innerHTML = rows;
+}
+
+// ══════════════ INIT ══════════════
+window.addEventListener('DOMContentLoaded', () => {
+  buildDashboard();
+  buildRecommendations();
+  buildPriceCards();
+  buildPriceTabs();
+  renderPriceChart();
+  buildDemandTabs();
+  renderDemandChart();
+  buildDemandForecastTable();
+  buildInventoryPage();
+  buildSuppliersPage();
+});
+</script>
+
+</body>
+</html>
